@@ -1,35 +1,16 @@
-FROM nginx:alpine3.23.5
+FROM alpine:3.23.5
 
-LABEL maintainer="ekin"
+RUN apk add --no-cache nginx \
+    && mkdir -p /etc/nginx/ssl /run/nginx
 
-ENV NGINX_HTML_DIR=/usr/share/nginx/html \
-    NGINX_CONF_DIR=/etc/nginx \
-    NGINX_LOG_DIR=/var/log/nginx \
-    NGINX_CACHE_DIR=/var/cache/nginx \
-    NGINX_PORT=80
+COPY conf/nginx.conf /etc/nginx/nginx.conf
+COPY conf/server.crt /etc/nginx/ssl/server.crt
+COPY conf/server.key /etc/nginx/ssl/server.key
 
-COPY html/ ${NGINX_HTML_DIR}/
-COPY conf/nginx.conf ${NGINX_CONF_DIR}/nginx.conf
+RUN chown -R nginx:nginx /var/log/nginx \
+    && chown -R nginx:nginx /var/lib/nginx \
+    && chown -R nginx:nginx /run/nginx
 
-USER root
-RUN apk add --no-cache curl
-
-EXPOSE ${NGINX_PORT}
-VOLUME ["${NGINX_HTML_DIR}", "${NGINX_CONF_DIR}", "${NGINX_LOG_DIR}"]
-
-RUN addgroup -S nginxgroup && adduser -S nginxuser -G nginxgroup \
-    && mkdir -p ${NGINX_CACHE_DIR} /run/nginx \
-    && chown -R nginxuser:nginxgroup ${NGINX_HTML_DIR} \
-    && chown -R nginxuser:nginxgroup ${NGINX_CONF_DIR} \
-    && chown -R nginxuser:nginxgroup ${NGINX_LOG_DIR} \
-    && chown -R nginxuser:nginxgroup ${NGINX_CACHE_DIR} \
-    && chown -R nginxuser:nginxgroup /run/nginx
-
-USER nginxuser:nginxgroup
-
-WORKDIR ${NGINX_HTML_DIR}
+EXPOSE 443
 
 CMD ["nginx", "-g", "daemon off;"]
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:${NGINX_PORT}/ || exit 1

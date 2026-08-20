@@ -1,9 +1,10 @@
 FROM alpine:3.23.5
 
-COPY ["main.sh", "/usr/local/bin/"]
+RUN apk add --no-cache mariadb mariadb-client
 
-USER root
-RUN apk add --no-cache mariadb mariadb-client \
-    && chmod +x /usr/local/bin/main.sh
+COPY conf/mariadb.conf /etc/mariadb.conf
 
-ENTRYPOINT ["main.sh"]
+COPY tools/init-db.sh /usr/local/bin/init-db.sh
+RUN chmod +x /usr/local/bin/init-db.sh
+
+ENTRYPOINT ["/usr/local/bin/init-db.sh"]

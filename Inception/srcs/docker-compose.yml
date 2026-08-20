@@ -1,37 +1,64 @@
-version: "3.6"
 services:
-  wordpress:
-    image: wordpress:latest
-    restart: always
-    conainer_name: wordpress
-    volumes:
-      - wordpress-data:/var/www/html/wp-content
-    environment:
-      - WORDPRESS_DB_NAME=wordpress
-      - WORDPRESS_TABLE_PREFIX=wp_
-      - WORDPRESS_DB_HOST=mariadb
-      - WORDPRESS_DB_USER=root
-      - WORDPRESS_DB_PASSWORD=password
-    depends_on:
-      - db
-      - phpmyadmin
+  nginx:
+    build:
+      context: ./requirements/nginx
+    container_name: nginx
     ports:
-      - "8080:80"
+      - "443:443"
+    depends_on:
+      - wordpress
+    volumes:
+      - wordpress_data:/var/www/html
+    networks:
+      - inception
+
+  wordpress:
+    build:
+      context: ./requirements/wordpress
+    container_name: wordpress
+    env_file:
+      - .env
+    secrets:
+      - db_password
+      - wp_admin_password
+      - wp_user_password
+    depends_on:
+      - mariadb
+    volumes:
+      - wordpress_data:/var/www/html
+    networks:
+      - inception
 
   mariadb:
-    image: mariadb:latest
+    build:
+      context: ./requirements/mariadb
     container_name: mariadb
+    env_file:
+      - .env
+    secrets:
+      - db_password
+      - db_root_password
     volumes:
-      - mariadb-data:/var/lib/mysql
-      - mariadb-conf:/etc/mysql/conf.d
-      - mariadb-logs:/var/log/mysql
-      - mariadb-socket:/var/run/mariadb
-    environment:
-      - MYSQL_ROOT_PASSWORD=password
-      - MYSQL_USER=root
-      - MYSQL_PASSWORD=password
-      - MYSQL_DATABASE=wordpress
-    restart: always
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - inception
 
 volumes:
-  mariadb-data:
+  wordpress_data:
+  mariadb_data:
+
+networks:
+  inception:
+
+secrets:
+  db_password:
+    file: ../secrets/db_password.txt
+
+  db_root_password:
+    file: ../secrets/db_root_password.txt
+  
+  wp_admin_password:
+    file: ../secrets/wp_admin_password.txt
+  
+  wp_user_password:
+    file: ../secrets/wp_user_password.txt
