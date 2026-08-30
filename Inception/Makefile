@@ -1,13 +1,23 @@
 NAME = inception
 COMPOSE_FILE = srcs/docker-compose.yml
 ENV_FILE = srcs/.env
+INIT = ./init
+
+DATA_PATH = /home/$(USER)/data
+WP_DATA_PATH = $(DATA_PATH)/wordpress
+DB_DATA_PATH = $(DATA_PATH)/mariadb
 
 all: up
 
-build:
+data_setup:
+	mkdir -p $(WP_DATA_PATH)
+	mkdir -p $(DB_DATA_PATH)
+	./init.sh
+
+build: data_setup
 	docker compose --env-file $(ENV_FILE) -f $(COMPOSE_FILE) build
 
-up:
+up: data_setup
 	docker compose --env-file $(ENV_FILE) -f $(COMPOSE_FILE) up -d
 
 down:
@@ -39,7 +49,10 @@ clean:
 fclean:
 	docker compose --env-file $(ENV_FILE) -f $(COMPOSE_FILE) down -v
 	docker system prune -af
+	sudo rm -rf $(DATA_PATH)
+	rm -rf secrets
+	rm srcs/.env
 
-re: fclean all
+re: down build up
 
-.PHONY: all build up down stop start restart rebuild logs ps clean fclean re
+.PHONY: all data_setup build up down stop start restart rebuild logs ps clean fclean re

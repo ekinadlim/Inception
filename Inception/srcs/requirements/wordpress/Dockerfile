@@ -12,8 +12,14 @@ RUN apk add --no-cache \
     php83-fileinfo \
     php83-opcache \
     php83-zip \
+    php83-phar \
     wget \
     mariadb-client
+
+RUN ln -s /usr/bin/php83 /usr/bin/php && \
+    wget https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -O /usr/local/bin/wp && \
+    chmod +x /usr/local/bin/wp
+
 
 COPY conf/www.conf /etc/php83/php-fpm.d/www.conf
 COPY tools/setup.sh /usr/local/bin/setup.sh

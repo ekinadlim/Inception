@@ -12,13 +12,22 @@ if [ ! -d "/var/lib/mysql/mysql" ]; then
 
     mariadb-install-db --user=mysql --datadir=/var/lib/mysql
 
-    mysqld --user=mysql --skip-networking &
+    mysqld \
+        --user=mysql \
+        --skip-networking \
+        --socket=/run/mysqld/mysqld.sock &
     
-    until mariadb-admin ping --silent; do
+    until mariadb \
+        --socket=/run/mysqld/mysqld.sock \
+        -u root \
+        -e "SELECT 1" >/dev/null 2>&1
+    do
         sleep 1
     done
 
-    mariadb << EOF
+    mariadb \
+        --socket=/run/mysqld/mysqld.sock \
+        -u root << EOF
 ALTER USER 'root'@'localhost' IDENTIFIED BY '${ROOT_PASSWORD}';
 
 CREATE DATABASE IF NOT EXISTS \`${MYSQL_DATABASE}\`;
@@ -30,7 +39,11 @@ GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.* TO '${MYSQL_USER}'@'%';
 FLUSH PRIVILEGES;
 EOF
 
-    mariadb-admin -u root -p"${ROOT_PASSWORD}" shutdown
+    mariadb-admin \
+        --socket=/run/mysqld/mysqld.sock \
+        -u root \
+        -p"${ROOT_PASSWORD}" \
+        shutdown
 fi
 
-exec mysqld --user=mysql
+exec mysqld --user=mysql --skip-networking=0
